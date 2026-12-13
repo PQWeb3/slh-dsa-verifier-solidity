@@ -6,7 +6,7 @@
 ![License](badges/License-Apache%202.0-blue.svg)
 ![Solidity](badges/Solidity-0.8.37.svg)
 ![Standard](badges/FIPS%20205-SLH-DSA-SHA2-128s-purple.svg)
-![Verification Gas](badges/Verification-~1M%20Gas-orange.svg)
+![Verification Gas](badges/Verification-~714k--934k%20Gas-orange.svg)
 
 On-chain verifier for **SLH-DSA-SHA2-128s** signatures (FIPS 205), written entirely in Solidity/Yul.
 <br>
@@ -275,8 +275,9 @@ Same as the ACVP runner: `0` all passed, `1` at least one `FAIL`, `2` environmen
 | Item | Value |
 |------|-------|
 | Deployment | ~430k–450k gas |
-| Per verification | ~183 FORS + up to ~3,745 XMSS SHA-256 calls, ~1,000k Gas total |
-
+| Per verification (all-in, incl. calldata) | ~861k–1,081k gas |
+| Per verification (execution only, excl. calldata) | ~714k–934k gas |
+| Calldata cost (implied) | ~147k gas |
 Per-verification cost is dominated by SHA-256 precompile calls, whose count is fixed by FIPS 205 and scales with the parameter set. The CI runner calls `estimate_gas` on positive cases and reports `Gas Min/Max/Avg`, so a regression shows up directly in the summary table.
 
 The optimizations below target the memory operations around each call and the number of calls actually needed — not the hash count itself.
@@ -322,7 +323,7 @@ During entry hashing, `p+0` holds `R` and `p+16..48` holds `pk`; the digest step
 - **No revert paths in the hot loop.** Precompile failures return `false` immediately via `mstore(0, 0) return(0, 32)`, so the success path stays linear and the compiler does not need to materialize revert data.
 - **`viaIR` + optimizer.** The artifact is built with `viaIR` and the optimizer enabled, letting the Yul pipeline eliminate redundant stack/memory shuffling around `staticcall` sites.
 
-## Support & Gas Fund
+## Support
 
 This project is maintained independently. If you find this on-chain verifier useful for your research or production environment, consider supporting the ongoing development and **mainnet deployment costs**.
 
