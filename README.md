@@ -1,7 +1,15 @@
 # SLH-DSA-SHA2-128s On-Chain Verifier
 
-On-chain verifier for **SLH-DSA-SHA2-128s** signatures (FIPS 205), written entirely in Solidity/Yul.
+![ACVP Tests](https://github.com/PQWeb3/slh-dsa-verifier-solidity/actions/workflows/acvp_test.yaml/badge.svg)
+![Fuzz Tests](https://github.com/PQWeb3/slh-dsa-verifier-solidity/actions/workflows/fuzz_test.yaml/badge.svg)
+<br>
+![License](badges/License-Apache%202.0-blue.svg)
+![Solidity](badges/Solidity-0.8.37.svg)
+![Standard](badges/FIPS%20205-SLH-DSA-SHA2-128s-purple.svg)
+![Verification Gas](badges/Verification-~1M%20Gas-orange.svg)
 
+On-chain verifier for **SLH-DSA-SHA2-128s** signatures (FIPS 205), written entirely in Solidity/Yul.
+<br>
 Verification only — no signing. The caller supplies an already encoded message `M'`; the contract hashes its raw bytes without adding any prefix.
 
 ---
@@ -21,7 +29,9 @@ Verification only — no signing. The caller supplies an already encoded message
 │   └── solc-v0.8.37_compiled_output.json # Compiled bytecode and ABI
 ├── contract/                             # Source code
 │   └── SlhDsaSha2128s.sol                # Main verification contract
+├── badges/                               # Local badge SVGs for README
 ├── LICENSE                               # Apache-2.0 license
+├── .gitattributes                        # Linguist language stats config
 └── README.md                             # Project documentation
 ```
 
@@ -44,6 +54,8 @@ solc-select install 0.8.37
 solc-select use 0.8.37
 solc --version
 ```
+
+If you prefer not to use `solc-select`, download the official `v0.8.37` binary directly from the [Solidity releases page](https://github.com/argotorg/solidity/releases/tag/v0.8.37).
 
 Compile via the JSON input:
 
@@ -176,6 +188,10 @@ Exit codes: `0` all passed, `1` at least one `FAIL` or no matching groups, `2` e
 
 In addition to the ACVP AFT vectors, the repository ships a randomized fuzz runner that **generates its own test cases** instead of replaying fixed vectors. Each case is signed with the reference implementation, then judged against the deployed contract.
 
+### Prerequisites
+- Same as [Test](#test) — Python 3.10+, `web3`, Anvil on `PATH`.
+- `pqcrypto` (`pip install pqcrypto`).
+
 ### How cases are generated
 
 - **Random messages**: length drawn uniformly from `0..4096` bytes, contents uniformly random.
@@ -251,7 +267,7 @@ Same as the ACVP runner: `0` all passed, `1` at least one `FAIL`, `2` environmen
 | Item | Value |
 |------|-------|
 | Deployment | ~430k–450k gas |
-| Per verification | ~183 FORS + up to ~3,745 XMSS SHA-256 calls about 1000k Gas |
+| Per verification | ~183 FORS + up to ~3,745 XMSS SHA-256 calls, ~1,000k Gas total |
 
 Per-verification cost is dominated by SHA-256 precompile calls, whose count is fixed by FIPS 205 and scales with the parameter set. The CI runner calls `estimate_gas` on positive cases and reports `Gas Min/Max/Avg`, so a regression shows up directly in the summary table.
 
@@ -307,8 +323,7 @@ Your contributions directly fund:
 - **Compliance & Maintenance**: Ensuring the implementation remains aligned with the latest FIPS 205 standards and ACVP test vectors.
 - **Optimization**: Continuous Yul-level optimizations to reduce verification costs for all users.
 
-### Donate
-- **Ethereum ETH**: `0x3F45237103EA715a21ca63e53E19AD8690088E72`
+**Ethereum ETH**: `0x3F45237103EA715a21ca63e53E19AD8690088E72`
 
 *Every contribution helps keep this post-quantum cryptographic infrastructure alive and accessible on-chain.*
 
