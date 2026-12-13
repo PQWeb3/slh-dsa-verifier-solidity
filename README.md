@@ -278,8 +278,9 @@ Same as the ACVP runner: `0` all passed, `1` at least one `FAIL`, `2` environmen
 | Per verification (all-in, incl. calldata) | ~861k–1,081k gas |
 | Per verification (execution only, excl. calldata) | ~714k–934k gas |
 | Calldata cost (implied) | ~147k gas |
-Per-verification cost is dominated by SHA-256 precompile calls, whose count is fixed by FIPS 205 and scales with the parameter set. The CI runner calls `estimate_gas` on positive cases and reports `Gas Min/Max/Avg`, so a regression shows up directly in the summary table.
 
+Per-verification cost is dominated by SHA-256 precompile calls, whose count is fixed by FIPS 205 and scales with the parameter set. The CI runner calls `estimate_gas` on positive cases and reports `Gas Min/Max/Avg`, so a regression shows up directly in the summary table.
+<br>
 The optimizations below target the memory operations around each call and the number of calls actually needed — not the hash count itself.
 
 ---
