@@ -1,7 +1,7 @@
 # SLH-DSA-SHA2-128s On-Chain Verifier
 
-![ACVP Tests](https://github.com/PQWeb3/slh-dsa-verifier-solidity/actions/workflows/acvp_test.yaml/badge.svg)
-![Fuzz Tests](https://github.com/PQWeb3/slh-dsa-verifier-solidity/actions/workflows/fuzz_test.yaml/badge.svg)
+[![ACVP Tests](https://github.com/PQWeb3/slh-dsa-verifier-solidity/actions/workflows/acvp_test.yaml/badge.svg)](https://github.com/PQWeb3/slh-dsa-verifier-solidity/actions/workflows/acvp_test.yaml)
+[![Fuzz Tests](https://github.com/PQWeb3/slh-dsa-verifier-solidity/actions/workflows/fuzz_test.yaml/badge.svg)](https://github.com/PQWeb3/slh-dsa-verifier-solidity/actions/workflows/fuzz_test.yaml)
 <br>
 ![License](badges/License-Apache%202.0-blue.svg)
 ![Solidity](badges/Solidity-0.8.37.svg)
