@@ -37,6 +37,14 @@ Verification only — no signing. The caller supplies an already encoded message
 
 ---
 
+## Why this implementation
+
+- **Single-file, no dependencies** — one `.sol` file, pure Solidity/Yul, no external contracts or libraries.
+- **Reproducible build without Foundry** — standard-json input + solc 0.8.37, byte-identical output.
+- **Tested against NIST vectors and randomized fuzz** — ACVP AFT vectors plus 10,000 fuzz cases judged by an independent reference implementation.
+
+---
+
 ## Build
 
 The contract is compiled with **solc 0.8.37**. The repository ships a ready-to-use standard-json input at `build_artifacts/Solidity-Standard-JSON-Input.json` that already contains the source, compiler settings (`optimizer`, `evmVersion`, `viaIR`, `outputSelection`), and expected output selection.
