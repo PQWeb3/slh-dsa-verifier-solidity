@@ -14,6 +14,7 @@ Verification only — no signing. The caller supplies an already encoded message
 │   └── workflows/                        # CI/CD workflows
 ├── CI_Test/                              # Test suite
 │   ├── CI_Test.py                        # ACVP AFT test runner
+│   ├── CI_Fuzz_Test.py                   # Randomized fuzz Test runner(default 10,000 cases)
 │   └── internalProjection.json           # ACVP AFT test vectors
 ├── build_artifacts/                      # Build outputs
 │   ├── Solidity-Standard-JSON-Input.json # Solc standard JSON input
@@ -168,6 +169,80 @@ If Anvil cannot be found, the runner exits with code `3` and prints
 The runner starts a forked Anvil at the latest block, deploys `SlhDsaSha2128s` from `build_artifacts/solc-v0.8.37_compiled_output.json`, loads the ACVP AFT vectors from `internalProjection.json` (filtering `testType == "AFT"`, `parameterSet == "SLH-DSA-SHA2-128s"`, `preHash == "pure"`), and runs every case, printing a per-case table and summary.
 
 Exit codes: `0` all passed, `1` at least one `FAIL` or no matching groups, `2` environment/RPC failure, `3` exception.
+
+---
+
+## Fuzz
+
+In addition to the ACVP AFT vectors, the repository ships a randomized fuzz runner that **generates its own test cases** instead of replaying fixed vectors. Each case is signed with the reference implementation, then judged against the deployed contract.
+
+### How cases are generated
+
+- **Random messages**: length drawn uniformly from `0..4096` bytes, contents uniformly random.
+- **Random keys**: a fresh `(pk, sk)` pair per case via the reference `keygen()`.
+- **Positive/negative 50/50**:
+  - `POS` — the signature is valid; the contract must return `true`.
+  - `NEG` — one of `sig` / `msg` / `pk` is tampered with (flip one random bit, append one random byte, or flip one bit of `pk`). The case is only kept if the reference verifier rejects it, so the expected value is never guessed.
+- **Expected values come from the reference implementation**, not from the contract, so a wrong contract shows up as `FAIL` on a specific `tcId`.
+
+### Message encoding (`M'`)
+
+The reference library (`pqcrypto.sign.slh_dsa_sha2_128s`) takes a raw `M` and **internally pads it** to `M' = 0x00 || 0x00 || M` (empty context). The contract, by design, takes `M'` as opaque bytes and adds no prefix. The runner therefore:
+
+| Stage | Input |
+|-------|-------|
+| `ref_sign(sk, M)` / `ref_verify(pk, M, sig)` | raw `M` |
+| contract `verifySlhDsaSha2128s(pk, M', sig)` | explicit `M' = build_m_prime(M)` |
+
+A startup self-check signs a probe message and asserts that `verify(M)` succeeds while `verify(M')` fails. If `pqcrypto` ever changes its padding behaviour, the runner aborts with a clear message instead of silently producing wrong verdicts.
+
+### Running
+
+```bash
+# default: 10,000 cases, deterministic message seed
+python fuzz_runner.py
+
+# explicit count / seed
+python fuzz_runner.py --cases 10000 --seed 20261212
+
+# dump generated cases (pk/sig/msg/expected) for later replay
+python fuzz_runner.py --cases 10000 --dump fuzz_cases.json
+
+# replay a previous run without regenerating
+python fuzz_runner.py --replay fuzz_cases.json
+```
+
+Default invocation generates **10,000 cases**. Key generation uses fresh randomness, so every run explores new `(pk, sig, msg)` triples; `--seed` only fixes the message RNG, so two runs with the same seed still use different keys. Use `--dump` to freeze a concrete suite for reproducibility.
+
+### Output
+
+A per-case table with `TC / KIND / RSLT / GAS` (`KIND` is `POS` or `NEG:sig|msg|pk`), followed by a summary box:
+
+```
++---------+-------+
+| SUMMARY | VALUE |
++---------+-------+
+| Total   | 10000 |
+| Pass    | 10000 |
+| Fail    | 0     |
+| Err     | 0     |
+| Gas Min | ...   |
+| Gas Max | ...   |
+| Gas Avg | ...   |
++---------+-------+
+```
+
+Gas statistics are collected only from positive cases (negatives may revert and have no meaningful estimate).
+
+### Exit codes
+
+Same as the ACVP runner: `0` all passed, `1` at least one `FAIL`, `2` environment/RPC failure, `3` exception.
+
+### Notes
+
+- A full 10,000-case run deploys once and issues 10,000 `eth_call`s, so runtime is dominated by Anvil round-trips, not by hashing. Lower `--cases` for quick local checks.
+- Negatives that cause the contract to revert are counted as `PASS` (rejection is the expected outcome). If you need revert-reason granularity, inspect the log file.
+- `fuzz_cases.json` contains raw `pk`/`sig`/`msg`; it is safe to attach to CI artifacts but should not be treated as secret material.
 
 ---
 
